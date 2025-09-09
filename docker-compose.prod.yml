@@ -1,0 +1,68 @@
+version: "3.8"
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: kiraayepe-redis-prod
+    command: redis-server --requirepass ${REDIS_PASSWORD:-kiraayepe_redis_password}
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kiraayepe-api-prod
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_HOST=localhost
+      - DB_USER=${DB_USER:-kiraayepe_user}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_DATABASE=${DB_NAME:-kiraayepe_db}
+      - DB_PORT=${DB_PORT:-5432}
+      - REDIS_HOST=localhost
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-kiraayepe_redis_password}
+      - ENVIRONMENT=${ENVIRONMENT:-prod}
+      - SECRET_KEY=${SECRET_KEY}
+      - ALGORITHM=${ALGORITHM:-HS256}
+      - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      - AUTH0_DOMAIN=${AUTH0_DOMAIN}
+      - AUTH0_URL=${AUTH0_URL}
+      - AUTH0_API_AUDIENCE=${AUTH0_API_AUDIENCE}
+      - AUTH0_ALGORITHMS=${AUTH0_ALGORITHMS:-RS256}
+      - AUTH0_CLIENT_ID=${AUTH0_CLIENT_ID}
+      - AUTH0_API_CLIENT_SECRET=${AUTH0_API_CLIENT_SECRET}
+      - SENTRY_DSN=${SENTRY_DSN}
+      - SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT:-prod}
+      - VERSION=${VERSION:-1.0.0}
+      - WORKER_COUNT=${WORKER_COUNT:-4}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOGGING_ENABLED=${LOGGING_ENABLED:-true}
+      - JSON_LOGGING=${JSON_LOGGING:-false}
+      - JSON_PRETTY=${JSON_PRETTY:-false}
+    volumes:
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      redis:
+        condition: service_healthy
+    network_mode: "host"
+
+volumes:
+  redis_data:

@@ -1,0 +1,87 @@
+repos:
+  - repo: local
+    hooks:
+      - id: commit-message
+        name: "Check commit message\n
+        format: [Ticket-number]: [Capitalized title, max 99 characters]\n
+        examples:\n
+          \t- XXX: Commit message for change without ticket\n
+          \t- 8: Commit message for change with ticket\n"
+        language: pygrep
+        entry: '\A(?!((([A-Z]{2,6}-[0-9]{1,5}|(XXX))[:] [A-Z])|Merge |Revert )[^\n]{0,99})'
+        args: [--multiline]
+        stages: [commit-msg]
+
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        language: python
+        language_version: python3.12
+        additional_dependencies: [isort]
+        args: [--sp, pyproject.toml]
+
+  - repo: https://github.com/psf/black
+    rev: 24.8.0
+    hooks:
+      - id: black
+        language: python
+        language_version: python3.12
+        additional_dependencies: [black]
+        args: [--config, pyproject.toml]
+
+  - repo: https://github.com/PyCQA/flake8
+    rev: "7.1.1"
+    hooks:
+      - id: flake8
+        language: python
+        language_version: python3.12
+        additional_dependencies: [flake8]
+        args: [--config, setup.cfg]
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.11.2
+    hooks:
+      - id: mypy
+        language: python
+        language_version: python3.12
+        additional_dependencies: [mypy, sqlalchemy, pydantic]
+        args: [--config-file, setup.cfg]
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+        language: python
+        language_version: python3.12
+        additional_dependencies: [pre-commit-hooks]
+      - id: end-of-file-fixer
+        language: python
+        language_version: python3.12
+        additional_dependencies: [pre-commit-hooks]
+      - id: check-merge-conflict
+        language: python
+        language_version: python3.12
+        additional_dependencies: [pre-commit-hooks]
+
+  - repo: https://github.com/myint/docformatter
+    rev: v1.7.5
+    hooks:
+      - id: docformatter
+        language: python
+        language_version: python3.12
+        additional_dependencies: [docformatter]
+        args:
+          - --in-place
+          - --wrap-summaries=110
+          - --wrap-description=110
+          - --pre-summary-newline
+          - --exclude=alembic/versions
+
+  - repo: https://github.com/python-poetry/poetry
+    rev: '1.8.3'  # add version here
+    hooks:
+      # - id: poetry-check  # Temporarily disabled due to Poetry 2.x compatibility issues
+      # - id: poetry-lock  # Temporarily disabled due to Poetry 2.x compatibility issues
+      - id: poetry-export
+        args: ["-f", "requirements.txt", "-o", "requirements.txt"]
